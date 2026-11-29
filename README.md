@@ -176,6 +176,24 @@ export VIRATASK_GRPC_ADDRESS="http://localhost:5000"
 dotnet run --project src/ViraTask.Client
 ```
 
+## Redis employee cache learning feature
+
+The `GetEmployee` gRPC method uses a five-minute Redis cache keyed by employee ID. Cache misses fall back to SQL Server, and successful employee updates/deletes invalidate the related cache entry. Redis failures are logged and do not prevent the database response from being returned.
+
+Start the local Redis container (Docker Desktop required):
+
+```bash
+docker compose -f docker-compose.redis.yml up -d
+```
+
+Redis defaults to `localhost:6379`. To set the connection string explicitly:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:Redis" "localhost:6379" --project src/ViraTask.Server
+```
+
+See [the Redis cache walkthrough](docs/redis-employee-cache.md) for the request flow and hands-on steps.
+
 ## Build and test
 
 Run from the repository root:
