@@ -1,7 +1,8 @@
 /*
   SQL Server practice dataset for query-optimization interview exercises.
   Run AFTER applying the EF Core migration that creates the practice tables.
-  Safe to re-run: each section seeds only when its target table is empty.
+  Safe to re-run: Employees are topped up to 100k; other sections seed only
+  when their target table is empty.
   Approximate volume: 100k Employees, 50k Customers, 20k Products,
   250k Orders and 500k OrderItems.
 */
@@ -10,21 +11,38 @@ SET XACT_ABORT ON;
 
 BEGIN TRANSACTION;
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Employees)
+-- Preserve existing employees and add only enough rows to reach 100,000.
+DECLARE @EmployeesToInsert INT;
+
+SELECT @EmployeesToInsert = CASE
+    WHEN COUNT_BIG(*) >= 100000 THEN 0
+    ELSE 100000 - CONVERT(INT, COUNT_BIG(*))
+END
+FROM dbo.Employees;
+
+IF @EmployeesToInsert > 0
 BEGIN
     ;WITH N AS
     (
-        SELECT TOP (100000) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
+        SELECT TOP (200000)
+            ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
         FROM sys.all_objects a CROSS JOIN sys.all_objects b
     )
     INSERT INTO dbo.Employees (Id, FirstName, LastName, NationalCode, BirthDate)
-    SELECT
+    SELECT TOP (@EmployeesToInsert)
         CONVERT(uniqueidentifier, HASHBYTES('MD5', CONCAT('employee-', n))),
         CASE WHEN n % 10 = 0 THEN 'Ali' ELSE CONCAT('Name', n % 1000) END,
         CONCAT('Family', n % 5000),
         RIGHT(CONCAT('0000000000', n), 10),
         DATEADD(day, -1 * (n % 18000), CONVERT(date, '2026-11-29'))
-    FROM N;
+    FROM N
+    WHERE NOT EXISTS
+    (
+        SELECT 1
+        FROM dbo.Employees e
+        WHERE e.NationalCode = RIGHT(CONCAT('0000000000', n), 10)
+    )
+    ORDER BY n;
 END;
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Categories)
