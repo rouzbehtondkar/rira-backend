@@ -102,16 +102,16 @@ IF NOT EXISTS (SELECT 1 FROM dbo.OrderItems)
 BEGIN
     INSERT INTO dbo.OrderItems (OrderId, ProductId, Quantity, UnitPrice)
     SELECT o.Id,
-           ((o.Id * v.LineNo - 1) % 20000) + 1,
-           (o.Id + v.LineNo) % 5 + 1,
-           CONVERT(decimal(18,2), 10 + (((o.Id * v.LineNo) - 1) % 20000) % 5000 * 1.25)
+           ((o.Id * v.LineNumber - 1) % 20000) + 1,
+           (o.Id + v.LineNumber) % 5 + 1,
+           CONVERT(decimal(18,2), 10 + (((o.Id * v.LineNumber) - 1) % 20000) % 5000 * 1.25)
     FROM dbo.Orders o
-    CROSS JOIN (VALUES (1),(2)) v(LineNo);
+    CROSS JOIN (VALUES (1),(2)) v(LineNumber);
 END;
 
 COMMIT TRANSACTION;
 
-SELECT 'Employees' AS TableName, COUNT_BIG(*) AS RowCount FROM dbo.Employees
+SELECT 'Employees' AS TableName, COUNT_BIG(*) AS TotalRows FROM dbo.Employees
 UNION ALL SELECT 'Customers', COUNT_BIG(*) FROM dbo.Customers
 UNION ALL SELECT 'Categories', COUNT_BIG(*) FROM dbo.Categories
 UNION ALL SELECT 'Products', COUNT_BIG(*) FROM dbo.Products
