@@ -30,13 +30,9 @@ builder.Services.AddTransient<GlobalExceptionInterceptor>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-builder.Services.AddStackExchangeRedisCache(options =>
-{
-    options.Configuration =
-        builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
-    options.InstanceName = "RiraTask:";
-});
-builder.Services.AddSingleton<IEmployeeCache, RedisEmployeeCache>();
+// Process-local cache for learning and observing Cache Hit/Miss behavior.
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IEmployeeCache, MemoryEmployeeCache>();
 
 var app = builder.Build();
 
