@@ -86,6 +86,14 @@ The server uses the built-in ASP.NET Core `ILogger` abstractions. The gRPC inter
 
 Unexpected exceptions are logged server-side with exception details. Do not put connection strings, credentials, or complete national codes in logs.
 
+## SQL Server query practice lab
+
+A separate online-store schema is included for hands-on SQL Server and EF Core query-optimization practice. It adds Customers, Categories, Products, Orders and OrderItems without changing the existing employee gRPC contract.
+
+See [docs/sql-query-practice.md](docs/sql-query-practice.md) for the ten interview exercises, starter SQL and setup steps. After creating the migration locally, apply it and run [scripts/seed-query-practice.sql](scripts/seed-query-practice.sql) in SSMS or Azure Data Studio.
+
+The seed script creates approximately 100,000 employees, 50,000 customers, 20,000 products, 250,000 orders and 500,000 order items. Use this dataset only in a local practice database.
+
 ## Prerequisites
 
 - .NET 10 SDK
@@ -121,13 +129,20 @@ $env:ASPNETCORE_ENVIRONMENT = "Development"
 export ASPNETCORE_ENVIRONMENT=Development
 ```
 
-Apply database migrations after configuring the connection string:
+### Apply migrations
+
+After configuring the connection string, create the new migration and update the database:
 
 ```bash
+dotnet ef migrations add AddSqlQueryPracticeLab --project src/ViraTask.Server --startup-project src/ViraTask.Server
 dotnet ef database update --project src/ViraTask.Server --startup-project src/ViraTask.Server
 ```
 
-This creates the `Employees` table and the unique index on `NationalCode`.
+The first command generates the migration and updates the model snapshot. Commit those generated migration files with your code changes.
+
+### Seed the practice data
+
+Open `scripts/seed-query-practice.sql` in SQL Server Management Studio (SSMS) or Azure Data Studio, connect to the same database used by `DefaultConnection`, and execute the script. It is intended to be safe to re-run; each table is seeded only when empty.
 
 ## Run locally
 
@@ -189,15 +204,13 @@ src/
   ViraTask.Client/
 tests/
   ViraTask.Tests/
+docs/
+  sql-query-practice.md
+scripts/
+  seed-query-practice.sql
 ```
 
 - `contracts/employee/v1`: shared Protobuf contract
 - `src/ViraTask.Server`: gRPC server, domain model, persistence, and migrations
 - `src/ViraTask.Client`: interactive console gRPC client
 - `tests/ViraTask.Tests`: automated unit/service tests
-
-## Configuration and security notes
-
-- Keep local connection strings in User Secrets or environment variables, never in source control.
-- The included h2c endpoint is for local development only; use TLS for deployment.
-- The interceptor deliberately returns generic messages for unexpected server errors so implementation details are not disclosed to clients.
