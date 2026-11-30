@@ -1,6 +1,6 @@
 namespace ViraTask.Server.Infrastructure.Discounts;
 
-// این روش برای خرید عمده است و ۱۰ درصد تخفیف می‌دهد.
+// روش سوم: تخفیف خرید عمده با نرخ ۱۰ درصد.
 public sealed class BulkDiscountStrategy : IDiscountStrategy
 {
     public decimal CalculateDiscount(decimal orderAmount)
