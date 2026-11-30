@@ -8,7 +8,9 @@ using ViraTask.Server.Infrastructure;
 
 namespace ViraTask.Server.Grpc;
 
-public sealed class EmployeeGrpcService(AppDbContext dbContext)
+public sealed class EmployeeGrpcService(
+    AppDbContext dbContext,
+    IEmployeeCache? employeeCache = null)
     : EmployeeService.EmployeeServiceBase
 {
     public override async Task<Employee> CreateEmployee(
@@ -38,13 +40,27 @@ public sealed class EmployeeGrpcService(AppDbContext dbContext)
         ServerCallContext context)
     {
         var id = ParseId(request.Id);
+
+        if (employeeCache is not null)
+        {
+            var cachedEmployee = await employeeCache.GetAsync(id, context.CancellationToken);
+            if (cachedEmployee is not null)
+                return cachedEmployee;
+        }
+
         var employee = await dbContext.Employees
             .AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == id, context.CancellationToken);
 
-        return employee is null
-            ? throw new RpcException(new Status(StatusCode.NotFound, "Employee was not found."))
-            : ToContract(employee);
+        if (employee is null)
+            throw new RpcException(new Status(StatusCode.NotFound, "Employee was not found."));
+
+        var response = ToContract(employee);
+
+        if (employeeCache is not null)
+            await employeeCache.SetAsync(response, context.CancellationToken);
+
+        return response;
     }
 
     public override async Task<ListEmployeesResponse> ListEmployees(
@@ -87,6 +103,10 @@ public sealed class EmployeeGrpcService(AppDbContext dbContext)
         employee.BirthDate = ParseBirthDate(request.BirthDate);
 
         await SaveChangesAsync(context.CancellationToken);
+
+        if (employeeCache is not null)
+            await employeeCache.RemoveAsync(employee.Id, context.CancellationToken);
+
         return ToContract(employee);
     }
 
@@ -103,6 +123,9 @@ public sealed class EmployeeGrpcService(AppDbContext dbContext)
 
         dbContext.Employees.Remove(employee);
         await dbContext.SaveChangesAsync(context.CancellationToken);
+
+        if (employeeCache is not null)
+            await employeeCache.RemoveAsync(id, context.CancellationToken);
 
         return new DeleteEmployeeResponse { Deleted = true };
     }
